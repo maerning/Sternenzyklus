@@ -1,0 +1,1057 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Observatorium Alpha – Das Leben der Sterne</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+:root {
+  --bg:#04080f; --card:#0a1525; --card2:#0e1e35;
+  --text:#c8dff8; --dim:#557799;
+  --cyan:#00ccff; --gold:#ffd060; --green:#00cc88;
+  --red:#ff4422; --border:#142840;
+}
+body { background:var(--bg); color:var(--text); font-family:'Segoe UI',Arial,sans-serif; min-height:100vh; overflow-x:hidden; }
+#cvs { position:fixed; top:0; left:0; width:100%; height:100%; z-index:0; pointer-events:none; }
+
+/* ── START SCREEN ── */
+#startScreen {
+  position:relative; z-index:10; min-height:100vh;
+  display:flex; align-items:center; justify-content:center; flex-direction:column;
+  text-align:center; padding:20px;
+}
+.sg { position:absolute; border-radius:50%; filter:blur(80px); pointer-events:none; z-index:0; }
+.sg1 { width:500px;height:500px;background:radial-gradient(circle,rgba(0,100,180,.25),transparent 70%);top:-100px;left:-100px; }
+.sg2 { width:400px;height:400px;background:radial-gradient(circle,rgba(80,0,160,.2),transparent 70%);bottom:-80px;right:-80px; }
+.sg3 { width:300px;height:300px;background:radial-gradient(circle,rgba(0,200,255,.12),transparent 70%);top:50%;left:50%;transform:translate(-50%,-50%); }
+.start-inner { position:relative; z-index:1; max-width:560px; }
+.start-astro { font-size:6em; display:block; animation:float 4s ease-in-out infinite; margin-bottom:8px; }
+.start-obs { font-size:.85em;letter-spacing:.3em;color:var(--cyan);text-transform:uppercase;margin-bottom:10px;text-shadow:0 0 20px rgba(0,200,255,.6); }
+.start-title { font-size:3em;font-family:cursive;color:#fff;text-shadow:0 0 40px rgba(0,200,255,.4);line-height:1.15;margin-bottom:10px; }
+.start-deco { font-size:1.4em;letter-spacing:6px;margin-bottom:18px;opacity:.6; }
+.start-sub { color:var(--dim);font-size:.95em;margin-bottom:36px; }
+.btn-launch {
+  background:linear-gradient(135deg,var(--cyan),#0088cc);color:#000;border:none;
+  border-radius:14px;padding:16px 44px;font-size:1.15em;font-weight:bold;cursor:pointer;
+  box-shadow:0 0 30px rgba(0,200,255,.35);transition:all .25s;letter-spacing:.04em;
+}
+.btn-launch:hover { background:linear-gradient(135deg,#33ddff,#00aaee);transform:translateY(-3px); }
+
+/* ── HUD ── */
+#gameScreen { position:relative; z-index:10; min-height:100vh; }
+#hud {
+  position:fixed; top:0; left:0; right:0; z-index:100;
+  background:rgba(4,8,15,.92); border-bottom:1px solid var(--border);
+  padding:8px 16px; display:flex; align-items:center; gap:12px;
+  backdrop-filter:blur(12px);
+}
+.hud-logo { color:var(--cyan);font-weight:bold;font-size:.85em;white-space:nowrap;flex-shrink:0; }
+.hud-back {
+  background:transparent;border:1px solid var(--border);color:var(--dim);
+  border-radius:8px;padding:4px 12px;font-size:.8em;cursor:pointer;
+  white-space:nowrap;flex-shrink:0;transition:all .2s;
+}
+.hud-back:hover { border-color:var(--cyan);color:var(--cyan); }
+.prog-wrap { flex:1;height:5px;background:var(--border);border-radius:3px;max-width:340px; }
+.prog-fill { height:100%;background:linear-gradient(90deg,var(--cyan),var(--gold));border-radius:3px;transition:width .5s; }
+.hud-score { margin-left:auto;color:var(--gold);font-size:.88em;white-space:nowrap; }
+
+/* ── CONTAINER ── */
+#sc { padding:72px 20px 50px; max-width:840px; margin:0 auto; }
+
+/* ── CARD ── */
+.card {
+  background:var(--card);border:1px solid var(--border);
+  border-radius:18px;padding:28px;margin-bottom:18px;
+  animation:fadeUp .35s ease;position:relative;overflow:hidden;
+}
+@keyframes fadeUp { from{opacity:0;transform:translateY(20px)} to{opacity:1;transform:translateY(0)} }
+.card::before { content:'';position:absolute;top:0;left:0;right:0;height:3px;background:var(--phase,var(--cyan));opacity:.8; }
+.card-orb { position:absolute;border-radius:50%;filter:blur(60px);pointer-events:none;z-index:0;width:300px;height:300px;opacity:.12;right:-80px;top:-80px; }
+.card > * { position:relative;z-index:1; }
+.scene-badge { display:inline-block;background:var(--card2);border:1px solid var(--border);border-radius:6px;padding:3px 10px;font-size:.73em;color:var(--dim);text-transform:uppercase;letter-spacing:.08em;margin-bottom:12px; }
+.scene-title { font-size:1.45em;color:var(--phase,var(--cyan));font-family:cursive;margin-bottom:16px;text-align:center; }
+
+/* ── ILLUSTRATION ── */
+.illus-row { display:flex;gap:20px;align-items:flex-start; }
+.illus-panel { flex-shrink:0;width:110px;text-align:center;padding:16px 8px;background:rgba(255,255,255,.03);border:1px solid var(--border);border-radius:14px; }
+.illus-emoji { font-size:2.8em;display:block;margin-bottom:6px; }
+.illus-label { font-size:.7em;color:var(--dim);line-height:1.3; }
+.illus-content { flex:1; }
+
+/* ── COSMO / STORY ── */
+.lab-frame { border:1px solid var(--border);border-radius:12px;background:var(--card2);padding:16px;margin-bottom:16px;position:relative; }
+.lab-frame::before { content:'● ● ●';position:absolute;top:8px;left:12px;font-size:.55em;color:var(--dim);letter-spacing:5px; }
+.lab-inner { margin-top:10px; }
+.cosmo-head { display:flex;align-items:center;gap:12px;margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid var(--border); }
+.cosmo-emoji { font-size:2em; }
+.cosmo-name { font-weight:bold;font-size:.95em; }
+.cosmo-sub { font-size:.75em;color:var(--dim); }
+.story-text p { margin-bottom:10px;line-height:1.72;font-size:1.02em; }
+
+/* ── FAKT BOX ── */
+.fakt-box { background:rgba(0,200,255,.05);border:1px solid rgba(0,200,255,.25);border-radius:10px;padding:14px;margin-top:12px; }
+.fakt-box strong { color:var(--cyan);font-size:.82em;text-transform:uppercase;letter-spacing:.06em; }
+.fakt-box p { font-size:.93em;color:var(--dim);margin-top:6px;line-height:1.6; }
+
+/* ── BUTTONS ── */
+.btn-next { background:var(--phase,var(--cyan));color:#000;padding:12px 32px;border-radius:10px;border:none;cursor:pointer;font-size:1em;font-weight:bold;display:block;margin:20px auto 0;transition:all .2s; }
+.btn-next:hover { filter:brightness(1.15);transform:translateY(-2px); }
+.btn-outline { background:transparent;color:var(--cyan);border:2px solid var(--cyan);padding:9px 20px;border-radius:10px;cursor:pointer;font-size:.92em;font-weight:bold;transition:all .2s; }
+.btn-outline:hover { background:rgba(0,200,255,.1); }
+.btn-check { background:var(--gold);color:#000;padding:10px 22px;border-radius:10px;border:none;cursor:pointer;font-size:.93em;font-weight:bold;margin-top:14px;transition:all .2s; }
+.btn-check:hover { background:#ffe080; }
+
+/* ── QUIZ ── */
+.quiz-counter { font-size:.83em;color:var(--dim);margin-bottom:12px; }
+.quiz-q { font-size:1.08em;color:var(--gold);margin-bottom:16px;line-height:1.55;font-weight:600; }
+.quiz-opts { display:flex;flex-direction:column;gap:9px; }
+.quiz-opt { padding:12px 15px;background:var(--card2);border:2px solid var(--border);border-radius:10px;cursor:pointer;color:var(--text);font-size:.96em;text-align:left;transition:all .18s; }
+.quiz-opt:hover:not(:disabled) { border-color:var(--phase,var(--cyan));background:#0d2a42; }
+.quiz-opt:disabled { opacity:.38;cursor:not-allowed;text-decoration:line-through; }
+.quiz-opt.correct { border-color:var(--green)!important;background:rgba(0,204,136,.12)!important;color:var(--green)!important; }
+.quiz-opt.wrong { border-color:var(--red)!important;background:rgba(255,68,34,.1)!important; }
+.quiz-fb { margin-top:12px;padding:12px;border-radius:10px;font-size:.91em;line-height:1.5;display:none; }
+.quiz-fb.show { display:block;background:rgba(0,204,136,.1);border:1px solid var(--green);color:var(--green); }
+.pts-row { text-align:right;font-size:.82em;color:var(--dim);margin-top:8px; }
+
+/* ── LÜCKENTEXT ── */
+.luecke-text { font-size:1.05em;line-height:2.5; }
+.luecke-text select { background:var(--card2);border:2px solid var(--phase,var(--cyan));border-radius:6px;color:var(--text);padding:3px 7px;font-size:.93em;cursor:pointer;outline:none; }
+.luecke-text select.ok { border-color:var(--green);color:var(--green); }
+.luecke-text select.err { border-color:var(--red);color:var(--red); }
+.luecke-res { margin-top:12px;padding:12px;border-radius:10px;font-size:.91em;display:none; }
+.luecke-res.ok { display:block;background:rgba(0,204,136,.1);border:1px solid var(--green);color:var(--green); }
+.luecke-res.err { display:block;background:rgba(255,68,34,.08);border:1px solid var(--red);color:var(--red); }
+
+/* ── REIHENFOLGE ── */
+.sortslots { display:flex;gap:7px;flex-wrap:wrap;justify-content:center;margin-bottom:18px; }
+.sortslot { width:108px;min-height:74px;background:var(--card2);border:2px dashed var(--border);border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:.78em;text-align:center;color:var(--dim);padding:6px;transition:all .2s; }
+.sortslot.filled { border-style:solid;border-color:var(--phase,var(--cyan));color:var(--text);background:rgba(0,200,255,.06); }
+.sortslot.s-ok { border-color:var(--green);background:rgba(0,204,136,.1);color:var(--green); }
+.sortslot.s-err { border-color:var(--red);background:rgba(255,68,34,.08);color:var(--red); }
+.slot-n { font-size:.72em;color:var(--dim);margin-bottom:3px; }
+.slot-em { font-size:1.35em; }
+.slot-lb { font-size:.73em;line-height:1.3;margin-top:2px; }
+.sorttiles { display:flex;gap:10px;flex-wrap:wrap;justify-content:center; }
+.sorttile { padding:10px 12px;background:var(--card2);border:2px solid var(--border);border-radius:10px;cursor:pointer;text-align:center;transition:all .2s;min-width:98px; }
+.sorttile:hover { border-color:var(--gold);transform:translateY(-2px); }
+.sorttile.used { opacity:.28;cursor:not-allowed;pointer-events:none; }
+.tile-em { font-size:1.5em;display:block;margin-bottom:3px; }
+.tile-lb { font-size:.8em;color:var(--dim);line-height:1.3; }
+.sort-fb { text-align:center;margin-top:12px;font-size:.92em;display:none; }
+.sort-fb.show { display:block; }
+
+/* ── MISSIONS HUB ── */
+.hub-intro { color:var(--dim);margin-bottom:20px;line-height:1.65;font-size:1.02em; }
+.hub-counter-wrap { text-align:center;margin-bottom:20px; }
+.hub-counter { display:inline-block;font-size:.88em;color:var(--dim);padding:8px 16px;background:var(--card2);border-radius:8px;border:1px solid var(--border); }
+.missions-grid { display:flex;flex-direction:column;gap:14px; }
+.mission-card { border:2px solid var(--border);border-radius:14px;background:var(--card2);cursor:pointer;display:flex;align-items:center;gap:18px;padding:18px 20px;transition:all .22s;text-align:left;color:var(--text);position:relative;overflow:hidden; }
+.mission-card:not(.done):hover { transform:translateX(6px); }
+.mission-card.done { opacity:.5;cursor:default; }
+.mission-card.done::after { content:'✓ Abgeschlossen';position:absolute;right:16px;top:50%;transform:translateY(-50%);font-size:.82em;color:var(--green);font-weight:bold;background:rgba(0,204,136,.12);border:1px solid var(--green);border-radius:6px;padding:3px 10px; }
+.m-emoji { font-size:2.8em;flex-shrink:0; }
+.m-label { font-size:1.1em;font-weight:bold;margin-bottom:4px; }
+.m-mass { font-size:.85em;color:var(--dim); }
+.hub-all-done { margin-top:22px;padding:20px;border-radius:14px;background:rgba(0,204,136,.08);border:2px solid var(--green);text-align:center;animation:fadeUp .4s ease; }
+.hub-all-done p { color:var(--green);margin-bottom:14px;font-size:1.05em; }
+
+/* ── COLMATCH ── */
+.col-instr { color:var(--dim);font-size:.9em;margin-bottom:14px;line-height:1.5; }
+.col-grid { display:grid;grid-template-columns:1fr 1fr;gap:10px; }
+.col-head { font-size:.78em;text-transform:uppercase;letter-spacing:.08em;color:var(--dim);text-align:center;margin-bottom:7px; }
+.col-col { display:flex;flex-direction:column;gap:8px; }
+.col-item { padding:10px 12px;border-radius:10px;border:2px solid var(--border);background:var(--card2);cursor:pointer;font-size:.87em;line-height:1.45;transition:all .18s;color:var(--text);min-height:54px;display:flex;align-items:center; }
+.col-item:hover:not(.matched):not(.used) { border-color:var(--gold); }
+.col-item.selected { border-color:var(--cyan);background:rgba(0,200,255,.09); }
+.col-item.matched { border-color:var(--green);background:rgba(0,204,136,.09);color:var(--green);cursor:default; }
+.col-item.used { opacity:.28;cursor:default;pointer-events:none; }
+.col-item.wobble { animation:wobble .35s; }
+.col-prog { text-align:center;color:var(--dim);font-size:.87em;margin-top:10px; }
+
+/* ── END ── */
+.end-hero { text-align:center;margin-bottom:24px; }
+.end-emoji { font-size:4em;display:block;margin-bottom:10px;animation:float 3s ease-in-out infinite; }
+.end-title { font-size:2em;color:var(--gold);font-family:cursive;margin-bottom:8px; }
+.end-score { font-size:3.2em;color:var(--cyan);font-weight:bold;animation:pulse 1s ease .5s 2; }
+.end-verdict { color:var(--dim);margin:12px 0 0;font-size:1em; }
+.fact-box { background:var(--card2);border:1px solid var(--border);border-radius:12px;padding:18px;margin-bottom:14px; }
+.fact-box h4 { margin-bottom:10px;font-size:.95em; }
+.fact-box p { color:var(--dim);font-size:.91em;line-height:1.65; }
+
+/* ── UTILS ── */
+@keyframes float { 0%,100%{transform:translateY(0) rotate(-3deg)} 50%{transform:translateY(-18px) rotate(3deg)} }
+@keyframes pulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.06)} }
+@keyframes wobble { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-5px)} 75%{transform:translateX(5px)} }
+@keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-6px)} 75%{transform:translateX(6px)} }
+</style>
+</head>
+<body>
+<canvas id="cvs"></canvas>
+
+<!-- ══ START SCREEN ══ -->
+<div id="startScreen">
+  <div class="sg sg1"></div><div class="sg sg2"></div><div class="sg sg3"></div>
+  <div class="start-inner">
+    <span class="start-astro">🧑‍🚀</span>
+    <div class="start-obs">✦ Observatorium Alpha ✦</div>
+    <div class="start-title">Das Leben<br>der Sterne</div>
+    <div class="start-deco">⭐ 🌟 ✨ 💫 🌌</div>
+    <div class="start-sub">Physik · Klasse 7 · Gymnasium NRW</div>
+    <button class="btn-launch" onclick="startGame()">🚀 &nbsp;Forschungsmission starten</button>
+  </div>
+</div>
+
+<!-- ══ GAME ══ -->
+<div id="gameScreen" style="display:none">
+  <div id="hud">
+    <div class="hud-logo">🔭 Observatorium Alpha</div>
+    <button class="hud-back" id="hudBack" onclick="goBack()" style="display:none">← Zurück</button>
+    <div class="prog-wrap"><div class="prog-fill" id="progFill" style="width:0%"></div></div>
+    <div class="hud-score">⭐ <span id="hudScore">0</span> Punkte</div>
+  </div>
+  <div id="sc"></div>
+</div>
+
+<script>
+// ══ STARFIELD ══
+const cvs=document.getElementById('cvs'),ctx=cvs.getContext('2d');
+let stars=[];
+function resize(){ cvs.width=innerWidth; cvs.height=innerHeight; }
+function mkStars(){ stars=[]; for(let i=0;i<240;i++) stars.push({x:Math.random()*cvs.width,y:Math.random()*cvs.height,r:Math.random()*1.5+.2,a:Math.random(),da:(Math.random()-.5)*.016}); }
+function drawStars(){ ctx.clearRect(0,0,cvs.width,cvs.height); stars.forEach(s=>{ s.a+=s.da; if(s.a<0||s.a>1)s.da=-s.da; ctx.beginPath(); ctx.arc(s.x,s.y,s.r,0,Math.PI*2); ctx.fillStyle=`rgba(190,215,255,${Math.max(0,Math.min(1,s.a))})`; ctx.fill(); }); requestAnimationFrame(drawStars); }
+resize(); mkStars(); drawStars();
+window.addEventListener('resize',()=>{ resize(); mkStars(); });
+
+// ══ STATE ══
+let score=0, curScene='';
+let quizQ={idx:0,att:0,pts:10};
+let colSel=null;
+let sortPlaced=[];
+const completedMissions=new Set();
+let history=[];           // for back button
+const earnedScenes=new Set(); // prevent double-earning points
+
+const SCENE_ORDER=[
+  'intro',
+  's_nebel','s_protostar','s_fusion',
+  'q_geburt','lueckentext_1',
+  's_gleichgewicht','s_sonne',
+  'q_gleichgewicht','lueckentext_2',
+  's_roterriese','s_heliumbrennen',
+  'q_roterriese','reihenfolge',
+  'missions_hub',
+  'q_endstadium','colmatch','lueckentext_3',
+  's_zyklus','ende'
+];
+const BRANCH_TO_HUB={
+  's_weisserzwerg':'missions_hub','q_weisserzwerg':'missions_hub',
+  's_supernova':'missions_hub','q_supernova':'missions_hub',
+  's_schwarzesloch':'missions_hub','q_schwarzesloch':'missions_hub'
+};
+const N=SCENE_ORDER.length;
+
+function shuffle(a){ const b=[...a]; for(let i=b.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [b[i],b[j]]=[b[j],b[i]]; } return b; }
+
+function startGame(){
+  document.getElementById('startScreen').style.display='none';
+  document.getElementById('gameScreen').style.display='block';
+  goTo('intro');
+}
+
+function updateHUD(){
+  document.getElementById('hudScore').textContent=score;
+  const lookup=BRANCH_TO_HUB[curScene]||curScene;
+  const idx=SCENE_ORDER.indexOf(lookup);
+  document.getElementById('progFill').style.width=(idx>=0?Math.round(idx/(N-1)*100):0)+'%';
+  document.getElementById('hudBack').style.display=history.length>0?'inline-block':'none';
+}
+
+function goTo(id, addHistory=true){
+  if(addHistory && curScene && curScene!==id) history.push(curScene);
+  curScene=id; updateHUD();
+  const s=SCENES[id]; if(!s) return;
+  const c=document.getElementById('sc'); c.innerHTML='';
+  if(s.type==='story') renderStory(s);
+  else if(s.type==='quiz'){ quizQ={idx:0,att:0,pts:10}; renderQuiz(s); }
+  else if(s.type==='lueckentext') renderLuecken(s);
+  else if(s.type==='reihenfolge'){ sortPlaced=[]; renderReihenfolge(s); }
+  else if(s.type==='hub') renderHub(s);
+  else if(s.type==='colmatch'){ colSel=null; renderColmatch(s); }
+  else if(s.type==='end') renderEnd(s);
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+function goBack(){
+  if(history.length===0) return;
+  const prev=history.pop();
+  goTo(prev, false);
+}
+
+function completeMission(id){
+  completedMissions.add(id);
+  goTo('missions_hub');
+}
+
+// ══ SCENES ══
+const SCENES={
+
+  intro:{
+    type:'story',next:'s_nebel',
+    phase:'#00ccff',badge:'Mission Start',
+    illus:{emoji:'🔭\n🌌',label:'Observatorium\nAlpha'},
+    title:'Willkommen im Observatorium Alpha',
+    speaker:{name:'COSMO – KI-Laborassistent',emoji:'🤖',color:'#00ccff'},
+    lines:[
+      'Hallo! Ich bin COSMO, dein KI-Assistent hier im Observatorium Alpha.',
+      'Heute hast du eine besondere Forschungsaufgabe: den vollständigen Lebenszyklus eines Sterns zu beobachten und zu verstehen!',
+      'Du wirst Story-Texte lesen, Fragen beantworten, Begriffe einordnen und am Ende wie ein echter Sternenforscher denken.',
+      'Durch unser Teleskop sehen wir Sterne in allen Phasen – von der Geburt bis zum dramatischen Ende.',
+      'Lass uns starten – das Teleskop ist ausgerichtet!'
+    ],
+    fakt:{title:'💡 Wusstest du?',text:'Jede Sekunde werden in der Milchstraße mehrere neue Sterne geboren – und gleichzeitig sterben andere. Die Milchstraße enthält etwa 200 bis 400 Milliarden Sterne.'}
+  },
+
+  s_nebel:{
+    type:'story',next:'s_protostar',
+    phase:'#8866ff',badge:'Phase 1: Geburt',
+    illus:{emoji:'🌫️\n🪐',label:'Gasnebel\n& Staub'},
+    title:'Beobachtung 1 – Der Gasnebel',
+    speaker:{name:'COSMO – KI-Laborassistent',emoji:'🤖',color:'#8877ff'},
+    lines:[
+      'Teleskop ausgerichtet! Wir blicken auf einen riesigen Gasnebel – eine Wolke aus Gas und Staub, die sich über Lichtjahre erstreckt.',
+      'Sterne entstehen in solchen Nebeln, hauptsächlich aus Wasserstoff (H₂) und etwas Helium – den häufigsten Elementen im Universum.',
+      'Der Nebel ist zunächst stabil. Aber manchmal reicht eine kleine Störung – zum Beispiel eine nahe Supernova-Explosion – um ihn ins Wanken zu bringen.',
+      'Die Gravitation zieht die Teilchen langsam zusammen. Der Nebel beginnt zu kollabieren und zu rotieren.',
+      'Je mehr Masse sich im Zentrum ansammelt, desto stärker wird die Gravitation. Ein Rückkopplungseffekt!'
+    ],
+    fakt:{title:'🌌 Fakten zum Nebel',text:'Der berühmteste Sternentstehungsort ist der Orionnebel, ca. 1.344 Lichtjahre entfernt. Er ist mit bloßem Auge als „verschwommener Stern" im Sternbild Orion sichtbar.'}
+  },
+
+  s_protostar:{
+    type:'story',next:'s_fusion',
+    phase:'#8866ff',badge:'Phase 1: Geburt',
+    illus:{emoji:'🌡️\n⚡',label:'Protostar\nerhitzt sich'},
+    title:'Beobachtung 2 – Der Protostar',
+    speaker:{name:'COSMO – KI-Laborassistent',emoji:'🤖',color:'#8877ff'},
+    lines:[
+      'Sensordaten: Die Temperatur im kollabierenden Kern steigt dramatisch an – von wenigen Kelvin auf Millionen Grad!',
+      'Es entsteht ein Protostar: eine dichte, heiße Gaskugel, die aber noch keine echte Kernfusion durchführt.',
+      'Der Protostar leuchtet bereits – aber nicht durch Fusion, sondern weil die Gravitationsenergie in Wärme umgewandelt wird.',
+      'Für einen sonnenähnlichen Stern dauert diese Phase etwa 50 Millionen Jahre. Bei sehr schweren Sternen geht es viel schneller!',
+      'Wenn die Temperatur im Kern auf etwa 10 bis 15 Millionen Grad steigt, beginnt die eigentliche Geburt des Sterns...'
+    ],
+    fakt:{title:'🌡️ Braune Zwerge',text:'Nicht jeder Protostar wird ein richtiger Stern! Ist die Masse zu gering (unter 8% der Sonnenmasse), reicht die Temperatur nicht für Kernfusion. Es entsteht ein Brauner Zwerg – zu groß für einen Planeten, zu klein für einen Stern.'}
+  },
+
+  s_fusion:{
+    type:'story',next:'q_geburt',
+    phase:'#8866ff',badge:'Phase 1: Geburt',
+    illus:{emoji:'💥\n⭐',label:'Kernfusion\nbeginn'},
+    title:'Beobachtung 3 – Kernfusion beginnt!',
+    speaker:{name:'COSMO – KI-Laborassistent',emoji:'🤖',color:'#8877ff'},
+    lines:[
+      'ALARM: Extreme Energie im Kernbereich! Die Kernfusion hat begonnen!',
+      'Was passiert genau? Bei rund 10 Millionen Grad stoßen Wasserstoffkerne (Protonen) so heftig zusammen, dass sie die elektrische Abstoßung überwinden.',
+      'Vier Wasserstoffkerne (H) verschmelzen letztendlich zu einem Heliumkern (He). Dabei wird Energie freigesetzt – als Strahlung und Wärme.',
+      'Diese Energie heißt Strahlungsenergie und ist der Grund, warum der Stern so hell leuchtet.',
+      'Den Beginn der Kernfusion nennt man die eigentliche Geburt des Sterns. Ab jetzt ist er ein echter Hauptreihenstern!'
+    ],
+    fakt:{title:'⚛️ Wasserstoffbrennen',text:'Obwohl wir es „Brennen" nennen, ist das keine Verbrennung wie beim Feuer. Es ist Kernfusion – ein Prozess, der pro Kilogramm etwa 7 Millionen Mal mehr Energie freisetzt als chemisches Verbrennen.'}
+  },
+
+  q_geburt:{
+    type:'quiz',next:'lueckentext_1',
+    phase:'#8866ff',badge:'Quiz 1 von 4',
+    title:'Wissenstest: Geburt eines Sterns',
+    questions:[
+      { q:'Wo entstehen neue Sterne?',
+        opts:['In großen Gas- und Staubnebeln','In der Nähe schwarzer Löcher','Im leeren Weltraum zwischen Galaxien','Nur in der Nähe anderer Sterne'],
+        c:0, fb:'Richtig! Sterne entstehen in riesigen Gasnebeln, die hauptsächlich aus Wasserstoff bestehen.' },
+      { q:'Welche Kraft zieht Gas und Staub im Nebel zusammen?',
+        opts:['Die Gravitation','Magnetkraft','Reibungskraft','Elektrische Abstoßung'],
+        c:0, fb:'Genau! Die Gravitation ist die treibende Kraft – je mehr Masse sich sammelt, desto stärker wird sie.' },
+      { q:'Wie nennt man den verdichteten Gaskern, bevor die Kernfusion beginnt?',
+        opts:['Protostar','Neutronenstern','Weißer Zwerg','Roter Riese'],
+        c:0, fb:'Korrekt! Ein Protostar ist ein verdichteter Gaskern, der noch keine Kernfusion durchführt.' },
+      { q:'Was passiert bei der Kernfusion in einem neugeborenen Stern?',
+        opts:['Wasserstoffkerne verschmelzen zu Heliumkernen','Heliumkerne zerfallen zu Wasserstoff','Eisen wird in Gold umgewandelt','Gas verbrennt wie eine Kerze'],
+        c:0, fb:'H → He ist der Grundprozess der Kernfusion – das sogenannte Wasserstoffbrennen.' },
+      { q:'Welches Gas ist am häufigsten in einem Gasnebel?',
+        opts:['Wasserstoff','Sauerstoff','Stickstoff','Kohlendioxid'],
+        c:0, fb:'Wasserstoff ist das häufigste Element im Universum und damit auch in Gasnebeln.' },
+      { q:'Auf wie viel Grad Celsius muss der Kern eines Protosterns erhitzt werden, damit Kernfusion beginnt?',
+        opts:['Auf etwa 10 bis 15 Millionen Grad','Auf etwa 1.000 Grad','Auf etwa 5.500 Grad','Auf etwa 100 Millionen Grad'],
+        c:0, fb:'Genau – etwa 10–15 Millionen °C sind nötig, damit Protonen die Abstoßung überwinden und miteinander verschmelzen.' }
+    ]
+  },
+
+  lueckentext_1:{
+    type:'lueckentext',next:'s_gleichgewicht',
+    phase:'#8866ff',badge:'Lückentext 1',
+    title:'Labornotiz: Entstehung eines Sterns',
+    intro:'Wähle in jeder Lücke den richtigen Begriff aus dem Dropdown!',
+    text:'Sterne entstehen in großen {0|Gasnebeln|Galaxien|Planetensystemen}. Dort zieht die {1|Gravitation|Magnetkraft|Reibung} Gas und Staub zusammen. Der entstehende verdichtete Kern heißt {2|Protostar|Roter Riese|Weißer Zwerg}. Wenn die Temperatur auf etwa 10 bis 15 Millionen Grad steigt, beginnt die {3|Kernfusion|Kernspaltung|Verbrennung}. Dabei verschmelzen {4|Wasserstoffkerne|Heliumkerne|Eisenkerne} zu {5|Heliumkernen|Kohlenstoffkernen|Sauerstoffkernen} und es wird {6|Energie|Kälte|Druck} freigesetzt.',
+    fb:'Alle Lücken korrekt! Du hast die Sternentstehung verstanden.'
+  },
+
+  s_gleichgewicht:{
+    type:'story',next:'s_sonne',
+    phase:'#ffd060',badge:'Phase 2: Hauptreihe',
+    illus:{emoji:'⚖️\n☀️',label:'Kräfte-\ngleichgewicht'},
+    title:'Beobachtung 4 – Das Kräftegleichgewicht',
+    speaker:{name:'COSMO – KI-Laborassistent',emoji:'🤖',color:'#ffd060'},
+    lines:[
+      'Unser Stern ist stabil! Aber warum leuchtet er so gleichmäßig, ohne größer oder kleiner zu werden?',
+      '⬆️ Die Kernfusion setzt Energie frei → Die Temperatur steigt → Ein enormer Gasdruck drückt nach außen.',
+      '⬇️ Die gesamte Sternmasse erzeugt gleichzeitig eine riesige Gravitationskraft nach innen.',
+      'COSMO-Analyse: Beide Kräfte halten sich exakt die Waage → Kräftegleichgewicht (auch hydrostatisches Gleichgewicht genannt).',
+      'Ergebnis: Der Stern bleibt stabil. Er hat eine konstante Größe und leuchtet gleichmäßig über Milliarden Jahre.',
+      'Diese stabile Phase nennt man die Hauptreihe – der längste Abschnitt im Leben eines Sterns.'
+    ],
+    fakt:{title:'⚖️ Dynamisches Gleichgewicht',text:'Das Gleichgewicht ist nicht starr, sondern dynamisch. Ein thermostatähnlicher Mechanismus: Wird der Kern zu heiß, dehnt er sich aus → weniger Druck → weniger Fusion → kühlt ab. Wird er zu kalt, zieht er zusammen → mehr Druck → mehr Fusion → erhitzt sich. Genial!'}
+  },
+
+  s_sonne:{
+    type:'story',next:'q_gleichgewicht',
+    phase:'#ffd060',badge:'Phase 2: Hauptreihe',
+    illus:{emoji:'🌞\n📡',label:'Unsere\nSonne'},
+    title:'Beobachtung 5 – Unsere Sonne im Detail',
+    speaker:{name:'COSMO – KI-Laborassistent',emoji:'🤖',color:'#ffd060'},
+    lines:[
+      'Lass uns unsere Sonne als Beispiel für einen Hauptreihenstern betrachten.',
+      'Entfernung zur Erde: 149,6 Millionen Kilometer. Das Licht braucht dafür etwa 8 Minuten!',
+      'Oberflächentemperatur: 5.500 °C – daher das gelblich-weiße Leuchten. Im Kern: 15 Millionen °C!',
+      'Jede Sekunde wandelt die Sonne 600 Millionen Tonnen Wasserstoff in 596 Millionen Tonnen Helium um.',
+      'Die fehlenden 4 Millionen Tonnen pro Sekunde werden gemäß E=mc² in Energie umgewandelt. Das ist Einsteins berühmte Formel!',
+      'Die Sonne ist 4,6 Milliarden Jahre alt und hat noch etwa 5 Milliarden Jahre Wasserstoffvorrat.'
+    ],
+    fakt:{title:'🌞 Rekorde der Sonne',text:'Radius: 696.000 km (109× Erde) · Masse: 2 × 10³⁰ kg (333.000× Erde) · Im Kern: alle 0,1 Sekunden genauso viel Energie wie weltweit in einem ganzen Jahr verbraucht wird.'}
+  },
+
+  q_gleichgewicht:{
+    type:'quiz',next:'lueckentext_2',
+    phase:'#ffd060',badge:'Quiz 2 von 4',
+    title:'Wissenstest: Hauptreihe & Sonne',
+    questions:[
+      { q:'Wie nennt man die stabile Phase eines Sterns, in der Gasdruck und Gravitation im Gleichgewicht sind?',
+        opts:['Hauptreihe','Roter Riese','Protostarphase','Supernova'],
+        c:0, fb:'Richtig! Die Hauptreihe ist der längste und stabilste Abschnitt im Sternleben.' },
+      { q:'Was hält die Größe eines normalen Sterns stabil?',
+        opts:['Gasdruck (durch Fusion) und Gravitation halten sich die Waage','Der Stern hat eine feste Hülle aus Eisen','Im Weltraum wirkt kein Druck','Die Rotation des Sterns verhindert Kollaps'],
+        c:0, fb:'Exakt! Das hydrostatische Gleichgewicht zwischen Gasdruck und Gravitation stabilisiert den Stern.' },
+      { q:'Wie alt ist unsere Sonne ungefähr?',
+        opts:['4,6 Milliarden Jahre','500 Millionen Jahre','10 Milliarden Jahre','2 Millionen Jahre'],
+        c:0, fb:'Unsere Sonne ist etwa 4,6 Milliarden Jahre alt – und hat noch etwa 5 Milliarden Jahre Vorrat.' },
+      { q:'Wie lange braucht Licht von der Sonne bis zur Erde?',
+        opts:['Etwa 8 Minuten','Etwa 8 Sekunden','Etwa 8 Stunden','Etwa 8 Tage'],
+        c:0, fb:'Etwa 8 Minuten – bei einer Entfernung von ca. 150 Millionen Kilometern.' },
+      { q:'Welche Aussage zur Kernfusion in der Sonne ist richtig?',
+        opts:['Wasserstoff wird zu Helium fusioniert','Helium wird zu Wasserstoff gespalten','Eisen wird fusioniert','Sauerstoff verbrennt zu CO₂'],
+        c:0, fb:'Das Wasserstoffbrennen (H → He) ist die Energiequelle aller Hauptreihensterne.' }
+    ]
+  },
+
+  lueckentext_2:{
+    type:'lueckentext',next:'s_roterriese',
+    phase:'#ffd060',badge:'Lückentext 2',
+    title:'Labornotiz: Kräftegleichgewicht',
+    intro:'Fülle alle Lücken korrekt aus!',
+    text:'In einem Hauptreihenstern wird {0|Wasserstoff|Helium|Eisen} zu {1|Helium|Wasserstoff|Kohlenstoff} fusioniert. Dabei entsteht {2|Energie|Kälte|Dunkelheit}, die einen {3|Gasdruck|Magnetismus|Winddruck} nach außen erzeugt. Dieser Gasdruck hält die {4|Gravitation|Rotation|Reibung} in Schach. Dieses Gleichgewicht nennt man die {5|Hauptreihe|Rote Riesenphase|Supernova}.',
+    fb:'Perfekt! Das Kräftegleichgewicht ist der Schlüssel zum langen Leben eines Sterns.'
+  },
+
+  s_roterriese:{
+    type:'story',next:'s_heliumbrennen',
+    phase:'#ff7733',badge:'Phase 3: Roter Riese',
+    illus:{emoji:'🔴\n🌡️',label:'Roter\nRiese'},
+    title:'Beobachtung 6 – Der Rote Riese',
+    speaker:{name:'COSMO – KI-Laborassistent',emoji:'🤖',color:'#ff7733'},
+    lines:[
+      '🚨 ALARM! Der Wasserstoff im Sternkern ist nach Milliarden Jahren aufgebraucht!',
+      'Das Gleichgewicht bricht zusammen. Ohne Fusion kein Gasdruck → Die Gravitation dominiert → der Kern kollabiert.',
+      'Durch den Kollaps wird der Kern so heiß und dicht, dass eine neue Reaktion beginnt: das Heliumbrennen!',
+      'Im Kern verbrennt jetzt Helium, aber in einer äußeren Schale läuft noch Wasserstoffbrennen weiter.',
+      'Das Heliumbrennen ist intensiver → Mehr Energie → Größerer Gasdruck → Der Stern bläht sich enorm auf!',
+      'Die Oberfläche kühlt dabei ab (auf etwa 3.000–4.000 °C) → Der Stern leuchtet rötlich. Wir nennen ihn Roter Riese.'
+    ],
+    fakt:{title:'🌍 Schicksal der Erde',text:'Wenn die Sonne in etwa 5 Milliarden Jahren zum Roten Riesen wird, wird sie so groß, dass sie Merkur und Venus verschlingt. Die Erde wird entweder ebenfalls verschluckt oder verglüht in der extremen Hitze.'}
+  },
+
+  s_heliumbrennen:{
+    type:'story',next:'q_roterriese',
+    phase:'#ff7733',badge:'Phase 3: Roter Riese',
+    illus:{emoji:'💡\n⚗️',label:'Helium-\nbrennen'},
+    title:'Beobachtung 7 – Das Heliumbrennen im Detail',
+    speaker:{name:'COSMO – KI-Laborassistent',emoji:'🤖',color:'#ff7733'},
+    lines:[
+      'Das Heliumbrennen produziert neue, schwerere Elemente: Drei Heliumkerne (He) verschmelzen zu einem Kohlenstoffkern (C).',
+      'Dieser Prozess wird Dreifach-Alpha-Prozess genannt. Dabei entsteht auch etwas Sauerstoff (O).',
+      'Bei massenreichen Sternen folgen weitere Schritte: Kohlenstoffbrennen, Sauerstoffbrennen, Siliziumbrennnen...',
+      'Jedes Mal entstehen schwerere Elemente. Die Tabelle der Elemente entsteht buchstäblich in Sternkernen!',
+      'Das schwerste Element, das noch Energie liefert, ist Eisen. Eisen lässt sich nicht mehr fusionieren – es ist die letzte Station.'
+    ],
+    fakt:{title:'🧪 Elemente aus dem Sternkern',text:'Fast alle Elemente, die schwerer als Helium sind, wurden im Inneren von Sternen erzeugt. Stickstoff, Sauerstoff, Kohlenstoff, Schwefel – all das stammt aus Sternkernen. Nur Wasserstoff und Helium entstanden beim Urknall.'}
+  },
+
+  q_roterriese:{
+    type:'quiz',next:'reihenfolge',
+    phase:'#ff7733',badge:'Quiz 3 von 4',
+    title:'Wissenstest: Roter Riese & Heliumbrennen',
+    questions:[
+      { q:'Was beginnt, wenn der Wasserstoff im Sternkern aufgebraucht ist?',
+        opts:['Das Heliumbrennen im Kern','Das Eisenbrennen','Die Kernfusion hört sofort auf','Eine Supernova'],
+        c:0, fb:'Richtig! Das Heliumbrennen ist der nächste Schritt, wenn der Wasserstoff erschöpft ist.' },
+      { q:'Warum bläht sich der Stern beim Heliumbrennen enorm auf?',
+        opts:['Der erhöhte Gasdruck überwiegt die Gravitation','Der Stern kühlt von innen ab','Die Gravitation nimmt plötzlich zu','Gold lagert sich an der Oberfläche ab'],
+        c:0, fb:'Korrekt! Der intensivere Gasdruck durch das Heliumbrennen dehnt den Stern aus.' },
+      { q:'Warum leuchtet ein Roter Riese rötlich?',
+        opts:['Seine Oberfläche kühlt auf 3.000–4.000 °C ab','Er enthält rotes Gas','Er befindet sich nahe einer roten Galaxie','Er leuchtet nicht wirklich rot'],
+        c:0, fb:'Richtig! Die aufgeblähte Oberfläche ist kühler – kühlere Körper leuchten rötlich.' },
+      { q:'Welche Elemente entstehen beim Dreifach-Alpha-Prozess (Heliumbrennen)?',
+        opts:['Kohlenstoff und Sauerstoff','Gold und Silber','Eisen und Nickel','Wasserstoff und Helium'],
+        c:0, fb:'Beim Dreifach-Alpha-Prozess: 3 He → C, und C + He → O. Kohlenstoff und Sauerstoff!' },
+      { q:'Welches Element kann in einem Sternkern nicht mehr fusioniert werden?',
+        opts:['Eisen','Gold','Kohlenstoff','Helium'],
+        c:0, fb:'Eisen ist das Ende: Es benötigt mehr Energie zum Fusionieren als es freisetzt. Die Fusion stoppt hier.' }
+    ]
+  },
+
+  reihenfolge:{
+    type:'reihenfolge',next:'missions_hub',
+    phase:'#ffd060',badge:'Reihenfolge',
+    title:'Forschungsauftrag: Sternphasen sortieren',
+    intro:'Klick die Phasen in der richtigen zeitlichen Reihenfolge an (1 → 6):',
+    phases:[
+      {emoji:'🌫️',label:'Gasnebel',hint:'Staub & Gas'},
+      {emoji:'✨',label:'Protostar',hint:'Verdichtung'},
+      {emoji:'☀️',label:'Hauptreihen-stern',hint:'Gleichgewicht'},
+      {emoji:'🔴',label:'Roter Riese',hint:'Heliumbrennen'},
+      {emoji:'💫',label:'Endstadium',hint:'Tod des Sterns'},
+      {emoji:'🌌',label:'Neue Gaswolke',hint:'Kreislauf neu'}
+    ]
+  },
+
+  missions_hub:{
+    type:'hub',next:'q_endstadium',
+    phase:'#00ccff',badge:'Missionszentrale',
+    title:'COSMO: Wähle dein Missionsziel!',
+    intro:'Der Rote Riese nähert sich seinem Ende – aber wie er stirbt, hängt von seiner Masse ab. Drei Szenarien warten auf dich. Du musst alle drei erforschen! Die Reihenfolge liegt bei dir.',
+    missions:[
+      {id:'weisserzwerg',scene:'s_weisserzwerg',emoji:'⭐',label:'Weißer Zwerg',mass:'weniger als 8 Sonnenmassen',color:'#aaddff'},
+      {id:'supernova',scene:'s_supernova',emoji:'💥',label:'Supernova → Neutronenstern',mass:'8 bis 30 Sonnenmassen',color:'#ff9944'},
+      {id:'schwarzesloch',scene:'s_schwarzesloch',emoji:'🕳️',label:'Schwarzes Loch',mass:'mehr als 30 Sonnenmassen',color:'#cc80ff'}
+    ]
+  },
+
+  // ── MISSION A ──
+  s_weisserzwerg:{
+    type:'story',next:'q_weisserzwerg',
+    phase:'#aaddff',badge:'Mission A: Weißer Zwerg',
+    illus:{emoji:'⭐\n💤',label:'Weißer\nZwerg'},
+    title:'Mission A – Der stille Tod: Weißer Zwerg',
+    speaker:{name:'COSMO – KI-Laborassistent',emoji:'🤖',color:'#aaddff'},
+    lines:[
+      'Massearmer Stern gewählt: unter 8 Sonnenmassen – ähnlich unserer Sonne.',
+      'Nach dem Heliumbrennen reicht die Masse nicht aus, um im Kern noch mehr Druck und Temperatur für weitere Fusion zu erzeugen.',
+      'Der Kern zieht sich zusammen, während die äußere Gashülle abgestoßen wird. Sie breitet sich als leuchtende Blase im Weltraum aus.',
+      'Diese Gaswolke nennt man planetarischen Nebel – ein irreführender Name, der nichts mit Planeten zu tun hat!',
+      'Was übrig bleibt, ist der alte Kern: ein Weißer Zwerg. Er ist extrem klein (etwa erdgroß) aber unvorstellbar dicht.',
+      'Ein Teelöffel Weißer Zwerg würde auf der Erde etwa eine Tonne wiegen. Er kühlt über Milliarden Jahre langsam ab.'
+    ],
+    fakt:{title:'⭐ Weißer Zwerg – die Zukunft der Sonne',text:'Auch unsere Sonne wird in etwa 5 Milliarden Jahren einen Weißen Zwerg hinterlassen. Schon jetzt sind in unserer Galaxie Milliarden Weiße Zwerge bekannt. Der nächste ist Sirius B, 8,6 Lichtjahre entfernt.'}
+  },
+
+  q_weisserzwerg:{
+    type:'quiz',missionId:'weisserzwerg',
+    phase:'#aaddff',badge:'Mission A: Quiz',
+    title:'Mission A – Wissenstest: Weißer Zwerg',
+    questions:[
+      { q:'Wie nennt man die abgestoßene Gashülle, die um einen Weißen Zwerg leuchtet?',
+        opts:['Planetarischer Nebel','Supernova-Überrest','Schwarze Materie','Sonnenwind'],
+        c:0, fb:'Richtig! Planetarischer Nebel – trotz des Namens hat er nichts mit Planeten zu tun.' },
+      { q:'Wie groß ist ein Weißer Zwerg im Vergleich zur Erde?',
+        opts:['Etwa so groß wie die Erde','Viel kleiner als die Erde','Etwa so groß wie die Sonne','Mehrere Lichtjahre groß'],
+        c:0, fb:'Genau! Ein Weißer Zwerg hat etwa den Durchmesser der Erde, enthält aber fast die Masse der Sonne.' },
+      { q:'Wie entwickelt sich ein Weißer Zwerg über die Zeit?',
+        opts:['Er kühlt langsam ab und hört auf zu leuchten','Er explodiert nach kurzer Zeit','Er wird immer heißer','Er wird wieder zu einem normalen Stern'],
+        c:0, fb:'Richtig – ein Weißer Zwerg hat keine Energiequelle mehr und kühlt über Milliarden Jahre ab.' }
+    ]
+  },
+
+  // ── MISSION B ──
+  s_supernova:{
+    type:'story',next:'q_supernova',
+    phase:'#ff9944',badge:'Mission B: Supernova',
+    illus:{emoji:'💥\n🌟',label:'Supernova\nExplosion'},
+    title:'Mission B – Das kosmische Feuerwerk: Supernova!',
+    speaker:{name:'COSMO – KI-Laborassistent',emoji:'🤖',color:'#ff9944'},
+    lines:[
+      'Schwerer Stern: 8 bis 30 Sonnenmassen – genug Masse für viele weitere Fusionsschritte!',
+      'Nach dem Heliumbrennen folgen Kohlenstoff-, Sauerstoff-, Neon-, Siliziumbrennnen...',
+      'Das schwerste Endprodukt der Fusion ist Eisen. Im Kern sammelt sich immer mehr Eisen an.',
+      'Eisen kann nicht mehr fusionieren – die Energiequelle reißt ab. Die Gravitation gewinnt schlagartig!',
+      'Der Kern kollabiert in Sekundenbruchteilen. Die riesige Schockwelle schleudert die gesamte Hülle ins All: SUPERNOVA! 💥',
+      'Für kurze Zeit überstrahlt eine Supernova die gesamte Galaxie! Dabei entstehen alle Elemente schwerer als Eisen – auch Gold!'
+    ],
+    fakt:{title:'💥 Supernova – Schmiede des Universums',text:'Bei einer Supernova werden in Sekunden mehr Elemente erzeugt als ein Stern in Milliarden Jahren aufgebaut hat. Gold, Platin, Uran – sie entstehen alle in diesem kosmischen Feuerwerk. Das Gold in deinem Schmuck ist älter als die Erde!'}
+  },
+
+  q_supernova:{
+    type:'quiz',missionId:'supernova',
+    phase:'#ff9944',badge:'Mission B: Quiz',
+    title:'Mission B – Wissenstest: Supernova',
+    questions:[
+      { q:'Welches Element stoppt die Kernfusion im Kern eines schweren Sterns?',
+        opts:['Eisen','Gold','Kohlenstoff','Helium'],
+        c:0, fb:'Eisen! Es ist das stabilste Atomkern-Element und kann keine Energie mehr durch Fusion freisetzen.' },
+      { q:'Was bleibt nach einer Supernova vom Sternkern übrig (bei 8–30 Sonnenmassen)?',
+        opts:['Ein Neutronenstern','Ein Weißer Zwerg','Ein Schwarzes Loch','Nichts'],
+        c:0, fb:'Richtig! Bei 8–30 Sonnenmassen bleibt nach der Supernova ein Neutronenstern übrig.' },
+      { q:'Wo entsteht Gold?',
+        opts:['Bei einer Supernova-Explosion','Bei der normalen Kernfusion in der Sonne','Im Gasnebel','Im Weißen Zwerg'],
+        c:0, fb:'Genau! Gold kann nur bei einer Supernova entstehen – die normalen Fusionsschritte erreichen nicht Eisen hinaus.' }
+    ]
+  },
+
+  // ── MISSION C ──
+  s_schwarzesloch:{
+    type:'story',next:'q_schwarzesloch',
+    phase:'#cc80ff',badge:'Mission C: Schwarzes Loch',
+    illus:{emoji:'🕳️\n🌀',label:'Schwarzes\nLoch'},
+    title:'Mission C – Das Schwarze Loch',
+    speaker:{name:'COSMO – KI-Laborassistent',emoji:'🤖',color:'#cc80ff'},
+    lines:[
+      'Sehr schwerer Stern: über 30 Sonnenmassen – ein kosmischer Koloss!',
+      'Auch er endet in einer gigantischen Supernova-Explosion.',
+      'Aber der hinterlassene Kern ist so massiv, dass ihn keine Kraft der Welt aufhalten kann.',
+      'Die gesamte Masse verdichtet sich in einem theoretisch unendlich kleinen Punkt – die Singularität.',
+      'Rund um diesen Punkt gibt es eine unsichtbare Grenze: den Ereignishorizont. Wer ihn überschreitet, kommt nie zurück.',
+      '⚠️ COSMO-Warnung: Selbst Licht, das schnellste im Universum, kann nicht entkommen. Ein Schwarzes Loch ist entstanden!'
+    ],
+    fakt:{title:'🕳️ Schwarze Löcher – Fakten',text:'Im Zentrum unserer Milchstraße befindet sich ein supermassives Schwarzes Loch namens Sagittarius A*, mit 4 Millionen Sonnenmassen. 2019 wurde erstmals ein Schwarzes Loch fotografiert (M87*). Das erste Foto kostet 5 Petabyte Daten!'}
+  },
+
+  q_schwarzesloch:{
+    type:'quiz',missionId:'schwarzesloch',
+    phase:'#cc80ff',badge:'Mission C: Quiz',
+    title:'Mission C – Wissenstest: Schwarzes Loch',
+    questions:[
+      { q:'Warum kann Licht einem Schwarzen Loch nicht entkommen?',
+        opts:['Die Gravitationskraft ist stärker als die Lichtgeschwindigkeit zulässt','Das Licht ist zu langsam für den Weltraum','Das Schwarze Loch ist zu kalt','Ein Neutronenstern umgibt es'],
+        c:0, fb:'Richtig! Die extreme Gravitation am Ereignishorizont ist so stark, dass selbst Licht gefangen wird.' },
+      { q:'Wie nennt man die unsichtbare Grenze um ein Schwarzes Loch?',
+        opts:['Ereignishorizont','Singularität','Schockwelle','Planetarischer Nebel'],
+        c:0, fb:'Der Ereignishorizont ist die Grenze, hinter der keine Rückkehr mehr möglich ist.' },
+      { q:'Was entsteht aus dem Sternkern nach einer Supernova eines sehr schweren Sterns (> 30 SM)?',
+        opts:['Ein Schwarzes Loch','Ein Weißer Zwerg','Ein Neutronenstern','Ein Roter Riese'],
+        c:0, fb:'Richtig! Sehr schwere Sterne (> 30 SM) hinterlassen nach der Supernova ein Schwarzes Loch.' }
+    ]
+  },
+
+  // ── ABSCHLUSS ──
+  q_endstadium:{
+    type:'quiz',next:'colmatch',
+    phase:'#00ccff',badge:'Quiz 4 von 4',
+    title:'Abschlussquiz: Das Ende der Sterne',
+    questions:[
+      { q:'Was bestimmt hauptsächlich, welches Endstadium ein Stern erreicht?',
+        opts:['Die Masse des Sterns','Die Farbe des Sterns','Die Entfernung zur nächsten Galaxie','Das Alter des Sterns allein'],
+        c:0, fb:'Die Masse ist das Schicksal! Sie entscheidet, ob ein Stern als Weißer Zwerg, Neutronenstern oder Schwarzes Loch endet.' },
+      { q:'Welches Endstadium erreicht ein massearmer Stern (< 8 Sonnenmassen)?',
+        opts:['Weißer Zwerg','Neutronenstern','Schwarzes Loch','Supernova'],
+        c:0, fb:'Massearme Sterne enden ruhig als Weiße Zwerge – kein dramatisches Ende, aber würdevoll.' },
+      { q:'Was entsteht nach einer Supernova eines mittelschweren Sterns (8–30 SM)?',
+        opts:['Neutronenstern','Weißer Zwerg','Schwarzes Loch','Protostar'],
+        c:0, fb:'Ein Neutronenstern – extrem dicht, schnell rotierend, manchmal als Pulsar beobachtbar.' },
+      { q:'Woher stammt das Eisen in unserem Blut?',
+        opts:['Aus dem Inneren eines Sterns, der vor der Sonne explodiert ist','Aus dem Urknall','Aus der Erde selbst – es war immer hier','Es entsteht aus Sauerstoff in unserem Körper'],
+        c:0, fb:'Das Eisen in deinem Blut wurde in einem Sternkern geschmiedet – du bist buchstäblich aus Sternenstaub!' },
+      { q:'Warum ist der Lebenszyklus eines Sterns ein echter Kreislauf?',
+        opts:['Die Gaswolken nach dem Sternenende werden Rohstoff für neue Sterne','Sterne können sich selbst regenerieren','Schwarze Löcher explodieren und werden wieder zu Gasnebeln','Es ist kein Kreislauf – jeder Stern endet endgültig'],
+        c:0, fb:'Richtig! Die Gaswolken, die beim Tod entstehen, verdichten sich durch Gravitation zu neuen Sternen.' },
+      { q:'Welches Element kann in Sternen NICHT durch Kernfusion erzeugt werden?',
+        opts:['Uran (schwerer als Eisen)','Kohlenstoff','Sauerstoff','Helium'],
+        c:0, fb:'Uran und andere sehr schwere Elemente entstehen nur bei Supernovae – normale Sternkernfusion endet bei Eisen.' }
+    ]
+  },
+
+  colmatch:{
+    type:'colmatch',next:'lueckentext_3',
+    phase:'#00cc88',badge:'Zuordnung',
+    title:'Laborauftrag: Alles zuordnen',
+    instr:'Klick zuerst eine Beschreibung (links), dann die passende Phase/Begriff (rechts). Ordne alle 7 Paare zu!',
+    pairs:[
+      {left:'Gas und Staub werden durch Gravitation zusammengezogen',right:'Protostar / Geburt'},
+      {left:'Wasserstoffbrennen – Gasdruck und Gravitation im Gleichgewicht',right:'Hauptreihenstern'},
+      {left:'Heliumbrennen beginnt – Stern bläht sich auf und kühlt an Oberfläche ab',right:'Roter Riese'},
+      {left:'Sternhülle wird ins All geschleudert – dabei entsteht Gold',right:'Supernova'},
+      {left:'Massearmer Kern schrumpft zu erdgroßem, extrem dichtem Objekt',right:'Weißer Zwerg'},
+      {left:'Selbst Licht kann die Grenze nicht überschreiten',right:'Schwarzes Loch'},
+      {left:'Gasüberreste nach Sterntod werden Rohstoff für neue Sterne',right:'Kosmischer Kreislauf'}
+    ]
+  },
+
+  lueckentext_3:{
+    type:'lueckentext',next:'s_zyklus',
+    phase:'#00cc88',badge:'Lückentext 3',
+    title:'Labornotiz: Die Endstadien',
+    intro:'Das Abschluss-Lückentext! Zeig, was du gelernt hast.',
+    text:'Die {0|Masse|Farbe|Temperatur} eines Sterns bestimmt sein Ende. Massearme Sterne (unter 8 SM) enden als {1|Weiße Zwerge|Schwarze Löcher|Neutronensterne} und stoßen vorher einen {2|Planetarischen Nebel|Kometenschweif|Sonnenwind} ab. Schwere Sterne explodieren als {3|Supernova|Supermassiver Stern|Protostar} und hinterlassen einen {4|Neutronenstern|Weißen Zwerg|Planeten}. Bei sehr schweren Sternen (über 30 SM) entsteht ein {5|Schwarzes Loch|Roter Riese|Pulsar}, aus dem selbst {6|Licht|Gas|Materie} nicht entkommen kann. Bei einer Supernova entstehen auch schwere Elemente wie {7|Gold|Eisen|Helium}.',
+    fb:'Exzellent! Du hast alle Endstadien der Sterne verstanden. Mission abgeschlossen!'
+  },
+
+  s_zyklus:{
+    type:'story',next:'ende',
+    phase:'#00e5b0',badge:'Abschluss',
+    illus:{emoji:'♻️\n🌌',label:'Ewiger\nKreislauf'},
+    title:'Abschlussbericht: Wir alle sind aus Sternenstaub',
+    speaker:{name:'COSMO – KI-Laborassistent',emoji:'🤖',color:'#00e5b0'},
+    lines:[
+      'Forschungsmission abgeschlossen! Lass uns die wichtigsten Erkenntnisse zusammenfassen.',
+      'Sterne entstehen aus Gasnebeln → leuchten als Hauptreihensterne → werden zu Roten Riesen → sterben je nach Masse.',
+      'Aus den Gaswolken nach dem Sternenende entstehen neue Sterne – der Kreislauf beginnt von vorn.',
+      'Auch unsere Sonne ist aus den Überresten eines Vorgängersterns entstanden, der vor dem Sonnensystem existierte.',
+      'Jetzt das Faszinierendste: Alle chemischen Elemente auf der Erde stammen aus alten Sternen.',
+      'Das Eisen in deinem Blut, der Kohlenstoff in deinen Zellen, das Calcium in deinen Knochen...',
+      '...alles wurde in einem Stern erschaffen, der Milliarden Jahre vor dir erloschen ist.',
+      'Du bist buchstäblich aus Sternenstaub gemacht. Das ist keine Poesie – das ist Physik!'
+    ],
+    fakt:{title:'🌌 Carl Sagan',text:'„The nitrogen in our DNA, the calcium in our teeth, the iron in our blood, the carbon in our apple pies were made in the interiors of collapsing stars. We are made of star stuff." — Carl Sagan, Cosmos (1980)'}
+  },
+
+  ende:{type:'end',phase:'#ffd060'}
+};
+
+// ══ RENDERERS ══
+
+function makeCard(s){
+  const card=document.createElement('div'); card.className='card';
+  if(s.phase) card.style.setProperty('--phase',s.phase);
+  const orb=document.createElement('div'); orb.className='card-orb';
+  if(s.phase) orb.style.background=s.phase;
+  card.appendChild(orb);
+  return card;
+}
+
+function renderStory(s){
+  const c=document.getElementById('sc');
+  const card=makeCard(s);
+
+  let speakerH='';
+  if(s.speaker) speakerH=`<div class="cosmo-head">
+    <span class="cosmo-emoji">${s.speaker.emoji}</span>
+    <div><div class="cosmo-name" style="color:${s.speaker.color}">${s.speaker.name}</div>
+    <div class="cosmo-sub">Observatorium Alpha</div></div></div>`;
+
+  let illusH='',contentClass='illus-content';
+  let wrapStart='',wrapEnd='';
+  if(s.illus){
+    wrapStart=`<div class="illus-row">
+      <div class="illus-panel">
+        <span class="illus-emoji">${s.illus.emoji.replace(/\n/g,'<br>')}</span>
+        <span class="illus-label">${s.illus.label.replace(/\n/g,'<br>')}</span>
+      </div><div class="illus-content">`;
+    wrapEnd='</div></div>';
+  }
+
+  const linesH=s.lines.map(l=>`<p>${l}</p>`).join('');
+
+  let faktH='';
+  if(s.fakt) faktH=`<div class="fakt-box"><strong>💡 ${s.fakt.title}</strong><p>${s.fakt.text}</p></div>`;
+
+  let nextFn=`goTo('${s.next}')`;
+
+  card.innerHTML+=`
+    ${s.badge?`<div class="scene-badge">${s.badge}</div>`:''}
+    <div class="scene-title">${s.title}</div>
+    <div class="lab-frame"><div class="lab-inner">
+      ${speakerH}
+      ${wrapStart}<div class="story-text">${linesH}</div>${faktH}${wrapEnd}
+    </div></div>
+    <button class="btn-next" onclick="${nextFn}">Weiter &rsaquo;</button>`;
+  c.appendChild(card);
+}
+
+function renderQuiz(s){
+  const c=document.getElementById('sc'); c.innerHTML='';
+  const q=s.questions[quizQ.idx];
+  const idxArr=shuffle([...Array(q.opts.length).keys()]);
+  const shOpts=idxArr.map(i=>q.opts[i]);
+  const newCorr=idxArr.indexOf(q.c);
+  const card=makeCard(s);
+  const mId=s.missionId?`'${s.missionId}'`:'null';
+  const nxt=s.next?`'${s.next}'`:'null';
+  card.innerHTML+=`
+    ${s.badge?`<div class="scene-badge">${s.badge}</div>`:''}
+    <div class="scene-title">${s.title}</div>
+    <div class="quiz-counter">Frage ${quizQ.idx+1} von ${s.questions.length}</div>
+    <div class="quiz-q">${q.q}</div>
+    <div class="quiz-opts">
+      ${shOpts.map((o,i)=>`<button class="quiz-opt" onclick="checkAns(this,${i},${newCorr},${nxt},${mId})">${o}</button>`).join('')}
+    </div>
+    <div class="quiz-fb" id="qfb"></div>
+    <div class="pts-row">Mögliche Punkte: <strong id="qpts">${quizQ.pts}</strong></div>`;
+  c.appendChild(card);
+}
+
+function checkAns(btn,sel,corr,nextId,missionId){
+  if(btn.disabled) return;
+  const s=SCENES[curScene], q=s.questions[quizQ.idx];
+  if(sel===corr){
+    btn.classList.add('correct');
+    document.querySelectorAll('.quiz-opt').forEach(b=>b.disabled=true);
+    if(!earnedScenes.has(curScene+'_'+quizQ.idx)){
+      score+=quizQ.pts; earnedScenes.add(curScene+'_'+quizQ.idx); updateHUD();
+    }
+    const fb=document.getElementById('qfb');
+    fb.textContent='✓ '+q.fb+' (+'+quizQ.pts+' Punkte)'; fb.classList.add('show');
+    setTimeout(()=>{
+      quizQ.idx++; quizQ.att=0; quizQ.pts=10;
+      if(quizQ.idx<s.questions.length){ renderQuiz(s); }
+      else {
+        earnedScenes.add(curScene);
+        if(missionId){ completeMission(missionId); }
+        else if(nextId){ goTo(nextId); }
+      }
+    },900);
+  } else {
+    btn.classList.add('wrong'); btn.disabled=true;
+    quizQ.att++;
+    quizQ.pts=[10,6,3,1][Math.min(quizQ.att,3)];
+    const pe=document.getElementById('qpts'); if(pe) pe.textContent=quizQ.pts;
+    setTimeout(()=>btn.classList.remove('wrong'),350);
+  }
+}
+
+function renderHub(s){
+  const c=document.getElementById('sc');
+  const card=makeCard(s);
+  const allDone=s.missions.every(m=>completedMissions.has(m.id));
+  const missionsH=s.missions.map(m=>{
+    const done=completedMissions.has(m.id);
+    return `<button class="mission-card ${done?'done':''}"
+      style="${done?'':'border-color:'+m.color}"
+      onclick="${done?'':'goTo(\''+m.scene+'\')'}"
+      ${done?'disabled':''}>
+      <span class="m-emoji">${m.emoji}</span>
+      <div>
+        <div class="m-label" style="color:${done?'var(--dim)':m.color}">${m.label}</div>
+        <div class="m-mass">${m.mass}</div>
+      </div>
+    </button>`;
+  }).join('');
+  const allDoneH=allDone?`<div class="hub-all-done">
+    <p>✅ Alle drei Endstadien erkundet! Jetzt geht es zum Abschlusstest.</p>
+    <button class="btn-next" style="margin:0 auto" onclick="goTo('${s.next}')">Zum Abschlusstest &rsaquo;</button>
+  </div>`:'';
+  const done=completedMissions.size;
+  card.innerHTML+=`
+    ${s.badge?`<div class="scene-badge">${s.badge}</div>`:''}
+    <div class="scene-title">${s.title}</div>
+    <p class="hub-intro">${s.intro}</p>
+    <div class="hub-counter-wrap"><div class="hub-counter">Abgeschlossen: <strong style="color:var(--cyan)">${done} / 3</strong> Missionen</div></div>
+    <div class="missions-grid">${missionsH}</div>
+    ${allDoneH}`;
+  c.appendChild(card);
+}
+
+function renderLuecken(s){
+  const c=document.getElementById('sc');
+  const card=makeCard(s);
+  const html=s.text.replace(/\{(\d+)\|([^}]+)\}/g,(m,id,opts)=>{
+    const os=opts.split('|');
+    const oh=['– wählen –',...shuffle(os)].map(o=>`<option value="${o}">${o}</option>`).join('');
+    return `<select id="ls${id}">${oh}</select>`;
+  });
+  card.innerHTML+=`
+    <div class="scene-badge">${s.badge}</div>
+    <div class="scene-title">${s.title}</div>
+    <div class="lab-frame"><div class="lab-inner">
+      <p style="color:var(--dim);font-size:.9em;margin-bottom:14px">${s.intro}</p>
+      <div class="luecke-text">${html}</div>
+      <div class="luecke-res" id="lr"></div>
+      <button class="btn-check" onclick="checkLuecken('${s.next}')">Antworten prüfen ✓</button>
+    </div></div>`;
+  c.appendChild(card);
+  card._correct=s.text.match(/\{(\d+)\|([^}]+)\}/g).map(m=>m.replace(/\{\d+\|/,'').split('|')[0].replace(/\}/g,''));
+}
+
+function checkLuecken(nextId){
+  const card=document.querySelector('.card');
+  const correct=card._correct; let ok=true,filled=true;
+  correct.forEach((ans,i)=>{
+    const sel=document.getElementById('ls'+i); if(!sel) return;
+    if(sel.value==='– wählen –'){ filled=false; return; }
+    if(sel.value===ans){ sel.classList.remove('err'); sel.classList.add('ok'); sel.disabled=true; }
+    else { sel.classList.remove('ok'); sel.classList.add('err'); ok=false; }
+  });
+  const res=document.getElementById('lr');
+  if(!filled){ res.className='luecke-res err'; res.textContent='Bitte alle Lücken ausfüllen!'; return; }
+  if(ok){
+    if(!earnedScenes.has(curScene)){ score+=10; earnedScenes.add(curScene); updateHUD(); }
+    res.className='luecke-res ok';
+    res.textContent='✓ Alle Lücken korrekt! (+10 Punkte) '+SCENES[curScene].fb;
+    document.querySelector('.btn-check').style.display='none';
+    const nb=document.createElement('button'); nb.className='btn-next';
+    nb.textContent='Weiter ›'; nb.onclick=()=>goTo(nextId); card.appendChild(nb);
+  } else { res.className='luecke-res err'; res.textContent='Einige Antworten sind noch falsch. Versuche es erneut!'; }
+}
+
+function renderReihenfolge(s){
+  const c=document.getElementById('sc');
+  const card=makeCard(s);
+  const phases=s.phases;
+  const shuffled=shuffle(phases.map((p,i)=>({...p,id:i})));
+  sortPlaced=[];
+  const slotsH=phases.map((_,i)=>`<div class="sortslot" id="sl${i}" onclick="sortUndo(${i})">
+    <div class="slot-n">${i+1}</div><div id="slc${i}"></div></div>`).join('');
+  const tilesH=shuffled.map(p=>`<div class="sorttile" id="ti${p.id}" onclick="sortClick(${p.id})">
+    <span class="tile-em">${p.emoji}</span>
+    <span class="tile-lb">${p.label}<br><small>${p.hint}</small></span></div>`).join('');
+  card.innerHTML+=`
+    <div class="scene-badge">${s.badge}</div>
+    <div class="scene-title">${s.title}</div>
+    <div class="lab-frame"><div class="lab-inner">
+      <p style="display:block;margin-bottom:12px;color:var(--dim);text-align:center;font-size:.85em">${s.intro}</p>
+      <div class="sortslots">${slotsH}</div>
+      <div class="sorttiles">${tilesH}</div>
+      <div class="sort-fb" id="sortFb"></div>
+      <div style="display:flex;gap:10px;justify-content:center;margin-top:16px">
+        <button class="btn-outline" onclick="sortReset()">Zurücksetzen</button>
+        <button class="btn-check" id="sortChk" onclick="sortCheck('${s.next}')" style="display:none">Prüfen ✓</button>
+      </div>
+    </div></div>`;
+  c.appendChild(card);
+  card._phases=phases;
+}
+
+function sortClick(id){
+  if(sortPlaced.includes(id)) return;
+  const phases=document.querySelector('.card')._phases;
+  const p=phases[id]; const ns=sortPlaced.length;
+  sortPlaced.push(id);
+  const sl=document.getElementById('sl'+ns); sl.classList.add('filled');
+  document.getElementById('slc'+ns).innerHTML=`<div class="slot-em">${p.emoji}</div><div class="slot-lb">${p.label}</div>`;
+  document.getElementById('ti'+id).classList.add('used');
+  if(sortPlaced.length===phases.length) document.getElementById('sortChk').style.display='inline-block';
+}
+function sortUndo(i){
+  if(i>=sortPlaced.length||i<sortPlaced.length-1) return;
+  const tid=sortPlaced.pop();
+  const sl=document.getElementById('sl'+i); sl.classList.remove('filled','s-ok','s-err');
+  document.getElementById('slc'+i).innerHTML='';
+  document.getElementById('ti'+tid).classList.remove('used');
+  document.getElementById('sortChk').style.display='none';
+  document.getElementById('sortFb').className='sort-fb';
+}
+function sortReset(){
+  const phases=document.querySelector('.card')._phases; sortPlaced=[];
+  phases.forEach((_,i)=>{ const sl=document.getElementById('sl'+i); sl.classList.remove('filled','s-ok','s-err'); document.getElementById('slc'+i).innerHTML=''; });
+  phases.forEach((_,i)=>document.getElementById('ti'+i).classList.remove('used'));
+  document.getElementById('sortChk').style.display='none';
+  document.getElementById('sortFb').className='sort-fb';
+}
+function sortCheck(nextId){
+  const phases=document.querySelector('.card')._phases; let ok=true;
+  sortPlaced.forEach((pid,si)=>{ const sl=document.getElementById('sl'+si); sl.classList.add(pid===si?'s-ok':'s-err'); if(pid!==si) ok=false; });
+  const fb=document.getElementById('sortFb');
+  if(ok){
+    if(!earnedScenes.has(curScene)){ score+=12; earnedScenes.add(curScene); updateHUD(); }
+    fb.className='sort-fb show'; fb.style.color='var(--green)'; fb.textContent='✓ Perfekte Reihenfolge! (+12 Punkte)';
+    setTimeout(()=>goTo(nextId),1200);
+  } else { fb.className='sort-fb show'; fb.style.color='var(--red)'; fb.textContent='Einige Phasen sind falsch (rot markiert). Zurücksetzen und nochmal versuchen!'; }
+}
+
+function renderColmatch(s){
+  const c=document.getElementById('sc');
+  const card=makeCard(s);
+  const sL=shuffle(s.pairs.map((p,i)=>({...p,id:i})));
+  const sR=shuffle(s.pairs.map((p,i)=>({...p,id:i})));
+  const lH=sL.map(p=>`<div class="col-item" data-id="${p.id}" data-side="L" onclick="colClick(this,'L')">${p.left}</div>`).join('');
+  const rH=sR.map(p=>`<div class="col-item" data-id="${p.id}" data-side="R" onclick="colClick(this,'R')">${p.right}</div>`).join('');
+  card.innerHTML+=`
+    <div class="scene-badge">${s.badge}</div>
+    <div class="scene-title">${s.title}</div>
+    <p class="col-instr">${s.instr}</p>
+    <div class="col-grid">
+      <div><div class="col-head">Beschreibung</div><div class="col-col">${lH}</div></div>
+      <div><div class="col-head">Phase / Begriff</div><div class="col-col">${rH}</div></div>
+    </div>
+    <div class="col-prog" id="colPg">0 / ${s.pairs.length} zugeordnet</div>`;
+  card._cm=0; card._ct=s.pairs.length; card._cn=s.next;
+  c.appendChild(card);
+}
+function colClick(el,side){
+  if(el.classList.contains('matched')||el.classList.contains('used')) return;
+  const card=document.querySelector('.card');
+  if(side==='L'){
+    document.querySelectorAll('.col-item[data-side="L"].selected').forEach(e=>e.classList.remove('selected'));
+    el.classList.add('selected'); colSel=el;
+  } else {
+    if(!colSel) return;
+    const li=parseInt(colSel.dataset.id), ri=parseInt(el.dataset.id);
+    if(li===ri){
+      colSel.classList.remove('selected'); colSel.classList.add('matched');
+      el.classList.add('matched'); colSel=null;
+      card._cm++;
+      if(!earnedScenes.has(curScene+'_col_'+li)){ score+=2; earnedScenes.add(curScene+'_col_'+li); updateHUD(); }
+      document.getElementById('colPg').textContent=card._cm+' / '+card._ct+' zugeordnet';
+      if(card._cm===card._ct) setTimeout(()=>goTo(card._cn),800);
+    } else {
+      el.classList.add('wobble'); setTimeout(()=>el.classList.remove('wobble'),400);
+      colSel.classList.add('wobble'); setTimeout(()=>colSel.classList.remove('wobble'),400);
+    }
+  }
+}
+
+function renderEnd(s){
+  const c=document.getElementById('sc');
+  const card=makeCard(s);
+  const maxScore=6*10+5*10+5*10+3*10+3*10+3*10+6*10+14+7*2+3*10;
+  let msg=score>=120?'Außergewöhnlich! Du bist ein echter Sternenforscher! 🏆':
+          score>=90?'Sehr gut! Du hast die Konzepte sehr gut verstanden! 🌟':
+          score>=60?'Gut gemacht! Noch etwas üben und du bist ein Experte! ⭐':
+          'Weiter so! Die Physik der Sterne ist faszinierend – lies nochmal nach! 💫';
+  card.innerHTML+=`
+    <div class="end-hero">
+      <span class="end-emoji">🧑‍🚀</span>
+      <div class="end-title">Mission abgeschlossen!</div>
+      <div class="end-score">${score} Punkte</div>
+      <div class="end-verdict">${msg}</div>
+    </div>
+    <div class="fact-box">
+      <h4 style="color:var(--cyan)">🔬 Das Erstaunlichste: Du bist aus Sternenstaub!</h4>
+      <p>Alle Atome in deinem Körper wurden in einem Stern erschaffen, der Milliarden Jahre vor dir erloschen ist:</p>
+      <p style="margin-top:10px">
+        🩸 <strong style="color:var(--text)">Eisen in deinem Blut</strong> – entstand bei einer Supernova<br>
+        🦴 <strong style="color:var(--text)">Calcium in deinen Knochen</strong> – entstand bei Kernfusion<br>
+        💨 <strong style="color:var(--text)">Sauerstoff in deiner Lunge</strong> – entstand im Sterninneren<br>
+        🧬 <strong style="color:var(--text)">Kohlenstoff in deinen Zellen</strong> – entstand beim Heliumbrennen<br>
+        💍 <strong style="color:var(--text)">Gold in deinem Schmuck</strong> – entstand bei einer Supernova
+      </p>
+      <p style="margin-top:12px">Das ist keine Poesie – das ist <strong style="color:var(--cyan)">Physik</strong>.</p>
+    </div>
+    <div class="fact-box">
+      <h4 style="color:var(--gold)">📋 Das hast du heute gelernt:</h4>
+      <p>
+        Sterne entstehen in Gasnebeln durch Gravitation und Kernfusion ·
+        Gasdruck und Gravitation halten den Stern im Gleichgewicht (Hauptreihe) ·
+        Nach dem H-Brennen: He-Brennen → Roter Riese ·
+        &lt;8 SM → Weißer Zwerg + Planetarischer Nebel ·
+        8–30 SM → Supernova + Neutronenstern ·
+        &gt;30 SM → Supernova + Schwarzes Loch ·
+        Gold entsteht nur bei Supernovae ·
+        Der Kreislauf: Gaswolken → neue Sterne
+      </p>
+    </div>
+    <p style="text-align:center;color:var(--dim);font-size:.83em;margin-top:16px">
+      ${new Date().toLocaleDateString('de-DE')} · Observatorium Alpha · Physik Klasse 7
+    </p>`;
+  c.appendChild(card);
+}
+</script>
+</body>
+</html>
